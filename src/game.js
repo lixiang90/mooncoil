@@ -34,14 +34,20 @@ function grant(id){
 }
 function canTake(id){return level(id)<relics[id].limit&&(id!=='red'||run.max>2)}
 function options(n,salt){
-  const pool=Object.keys(relics).filter(id=>canTake(id)&&(longRoad()||run.bells||run.trials||!additions.some(q=>q[0]===id))),r=dice(getSeed(salt)),ids=[];
+  const pool=Object.keys(relics).filter(id=>canTake(id)&&(!relics[id].day||isDawn())&&(longRoad()||run.bells||run.trials||!additions.some(q=>q[0]===id))),r=dice(getSeed(salt)),ids=[];
+  if(isDawn()&&pool.some(id=>relics[id].day)){
+    const fresh=pool.filter(id=>relics[id].day);
+    ids.push(pool.splice(pool.indexOf(pick(r,fresh)),1)[0])
+  }
   while(pool.length&&ids.length<n)ids.push(pool.splice(rnd(r,pool.length),1)[0]);
   return ids
 }
 function checkpoint(){
+  if(!run.bells)profile.activeSlot=slotKey();
   profile[slotKey()]=JSON.parse(JSON.stringify(run));save()
 }
 function startBattle(){
+  delete run.interlude;
   run.roomActive=true;checkpoint();
   const seed=getSeed(isElite()?3:0),r=dice(seed),boss=isBoss();
   // Four trail samples per segment. Resample at fixed spatial intervals;
@@ -80,6 +86,7 @@ function spawnEnemy(id,x,y,delay=.55,elite=false){
   e.preview=B.unstarted;
   e.speed*=(1+min(run.chapter,3)*.16)*(night()?1.25:1);
   if(id==='umbra')shadowCoil(e);
+  if(isDawn()&&boss)e.cd=.38;
   B.enemies.push(e);logEntry('foes',id);
   if(boss)B.boss=e;
   return e
@@ -93,7 +100,7 @@ function spawnWave(){
     spawnEnemy('bat',537,260,0);spawnEnemy('shade',194,267,0);
     return
   }
-  const n=B.trial?3:3+(longRoad()?1+floor(age()/2):j)+floor(B.phase*.65)+(isElite()?1:0);
+  const n=B.trial?3:(isDawn()?5:3)+(longRoad()?1+floor(age()/2):j)+floor(B.phase*.65)+(isElite()?1:0);
   for(let i=0;i<n;i++){
     let id=pick(r,chapters[j].enemies);
     if(longRoad()&&B.phase===1&&i<2)id=chapters[j].enemies[i];
@@ -119,6 +126,7 @@ function hurt(){
   const p=B.p;
   if(p.guard>0||p.dash>0||B.finish||B.fallen)return;
   p.guard=1.42;B.combo=0;
+  if(B.hearth){B.hearth=false;chargeArt(60);clearShots(p,127);ring(p.x,p.y,127,'#ffb173')}
   if(B.mantle){B.mantle=false;p.frenzy=4;ring(p.x,p.y,62,'#ff9b6c')}
   if(p.armor>0){p.armor--;say(p,'格挡',honey,true);fx('ring');ring(p.x,p.y,34,honey);return}
   run.hp--;B.hurt=.42;B.freeze=.07;kick(4);
@@ -139,8 +147,9 @@ function hurt(){
 }
 function wound(e,amount,c='#fff9dc'){
   if(e.hp<=0||e.spawn>0)return;
-  const dmg=max(1,round(amount*hitScale()*(e.exposed>0?2:1)));
+  const dmg=max(1,round(amount*hitScale()*(e.exposed>0||e.weak>0?2:1)*(e.silk>0?.1:1)));
   e.hp-=dmg;e.hit=.095;
+  if(e.boss&&isDawn())silkGuard(e);
   if(e.hp>0){
     particle(e.x,e.y,c,3,46,1.7);say(e,dmg,c);fx('hit');return
   }
@@ -177,6 +186,14 @@ function dash(){
   B.unstarted=false;p.dash=.235;p.cd=dashTime();p.guard=max(.35,p.guard);p.seal=max(0,p.seal-.2);
   for(let e of B.enemies)e.dashed=false;
   if(level('foam'))B.wells.push({x:p.x,y:p.y,t:3,tick:0});
+  if(level('raincoat'))for(let j=-2;j<=2;j++){
+    friendly(p.x,p.y,p.a+PI+j*.38,21*level('raincoat'));
+    Object.assign(B.shots.at(-1),{art:true,color:'#6cedff'})
+  }
+  if(level('snowlace')){
+    for(const e of B.enemies)if(distance(e,p)<108)e.slow=2.5;
+    explode(p,108,46*level('snowlace'),'#b6eaff')
+  }
   fx('dash');ring(p.x,p.y,26,'#abf9ff',.25);kick(1.6)
 }
 function pointIn(p,loop){
@@ -412,6 +429,7 @@ function foes(dt){
     if(e.spawn>0){e.spawn-=dt;continue}
     e.t+=world;e.cd-=s;e.hit-=dt;e.slow-=world;e.thorn-=dt;e.fire-=world;e.moth-=dt;
     if(e.exposed>0)e.exposed-=world;
+    if(e.weak>0)e.weak-=world;
     if(e.root>0)e.root-=world;
     if(e.id==='umbra')slither(e,s);
     if(e.barrage>0&&(e.gap-=s)<=0){
@@ -430,10 +448,12 @@ function foes(dt){
     }else if(e.dash>0){
       e.dash-=s;
       e.x+=cos(e.a)*e.surge*s;e.y+=sin(e.a)*e.surge*s;
+      if(e.id==='parasol'&&e.fire<=0){e.fire=.14;bullet(e,e.a+PI,36,3)}
+      if(e.id==='pointer'&&e.dash<=0)for(let j=-2;j<=2;j++)bullet(e,e.a+PI+j*.71,114,3);
       if(e.boss&&e.rage&&e.fire<=0){e.fire=.16;bullet(e,e.a+PI/2,73);bullet(e,e.a-PI/2,73)}
     }else{
       if(e.cd<=0)think(e,p,d);
-      const ranged=['eye','knight','scribe','oracle','queen','jelly','bulb','coal','kite','anvil'].includes(e.id);
+      const ranged=['eye','knight','scribe','oracle','queen','jelly','bulb','coal','kite','anvil','splotch','fox','corona','swift','aurora'].includes(e.id);
       const orbit=ranged?(d<95?2.75:d<150?1.53:.16):.26*sin(e.t*4);
       const a=angleTo(e,p)+(e.id==='umbra'?.8*sin(e.t*2.5):orbit);
       const v=e.speed*s*(e.slow>0?.6:1)*(e.rage?1.25:1);
@@ -487,7 +507,8 @@ function traps(dt){
     B.trapTime=(longRoad()?(isBoss()?6.7:7.6)-age()*.32:((isElite()||isBoss()?5.4:7.1)-.55*j))*(night()?.78:1);
     const beam=(x,y,w,h,delay=1.36)=>B.hazards.push({x,y,w,h,t:delay,d:delay});
     const h=clamp(p.y-18,65,296),v=clamp(p.x-19,24,578);
-    if(longRoad())voyageTrap(j);
+    if(isDawn())dayTrap(j);
+    else if(longRoad())voyageTrap(j);
     else if(j===0){
       if(B.cycle%2===0||isBoss())beam(24,h,592,36);
       else beam(v,65,38,267)
@@ -542,7 +563,7 @@ function update(dt){
       if(B.next<0)B.next=.86;
       if((B.next-=dt)<=0){B.next=-1;spawnWave()}
     }else{
-      B.finish=1.18;B.enemyShots=[];B.shots=[];B.zones=[];B.enemies=[];B.hazards=[];B.dangers=[];B.blooms=[];
+      B.finish=1.18;B.enemyShots=[];B.shots=[];B.zones=[];B.enemies=[];B.hazards=[];B.dangers=[];B.blooms=[];B.warnings=[];
       ring(B.p.x,B.p.y,160,honey,.93);fx('treasure')
     }
   }

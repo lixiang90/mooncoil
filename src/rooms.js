@@ -22,6 +22,7 @@ function sigil(x,y,s,c){
   },s)
 }
 function makeRoom(level,seed,boss){
+  if(level>=7)return cityRoom(level,seed,boss);
   if(level>=3)return voyageRoom(level,seed,boss);
   const {base,hi,shade,edge,accent,torch,moss}=colors[level],r=dice(seed),lights=[],flames=[];
   function stone(x,y,w,h,v=0){

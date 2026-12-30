@@ -372,3 +372,35 @@ kbd{display:inline-block;font:600 .96em/1.34 "Segoe UI",sans-serif;text-align:ce
  .prompt{font-size:.81em;width:96%;white-space:normal;text-align:center;gap:.36em}
  .prompt .mobileonly{white-space:nowrap}
 }
+/* The painted covers double as the three independent checkpoint slots. */
+.books{width:57em;padding:1.75em 2em}
+.bookshelf{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1em;margin:.85em auto 1.28em}
+.bookCover{position:relative;display:flex;flex-direction:column;align-items:center;padding:.36em .36em .96em;box-shadow:inset 0 0 0 .2em #080f1c,0 .45em .6em #02051599;color:#a5bbd6;background:linear-gradient(#253855,#1a2842 58%,#121c31);border:1px solid #566a83;border-radius:.42em;transition:transform .15s,border-color .15s}
+.bookPicture{width:100%;display:grid;place-items:center;position:relative;border-radius:.16em;overflow:hidden;border-bottom:1px solid #ab855a}
+.land{width:100%;display:block;image-rendering:pixelated}
+.bookPicture .art{position:absolute;width:2.8em;filter:drop-shadow(0 .18em .2em #000)}
+.bookCover:disabled{cursor:default;color:#a1b2cb;opacity:.88}
+.bookCover:disabled .land{filter:saturate(.62) brightness(.65)}
+.bookCover.sel{transform:translateY(-.47em);border-color:var(--gold);box-shadow:0 0 1.25em #ffb33732,inset 0 0 0 .2em #332535;background:linear-gradient(#253855,#382a3a)}
+.bookCover small{margin:1.14em 0 .47em;color:var(--color);font-size:.77em;letter-spacing:.08em}
+.bookCover strong{color:#fcebc1;letter-spacing:.14em;font:800 1.36em/1.34 var(--serif)}
+.bookCover span{text-wrap:balance;font-size:.88em;line-height:1.65;padding:.63em 1.08em .89em}
+.bookCover footer{width:91%;margin-top:auto;border-top:1px solid #8795ae40;padding-top:.91em;font-size:.81em;letter-spacing:.04em}
+.bookCover.sel footer{color:var(--gold)}
+.threadMeter{position:absolute;right:calc(50% - 312 * var(--u));bottom:calc(50% - 177 * var(--u));font-size:calc(8.6 * var(--u));gap:.35em;color:#ffda79;padding:0 .8em 0 1.8em;border-radius:0 2em 2em 0;background:linear-gradient(90deg,transparent,#111227df 41%)}
+.threadMeter img{width:2.4em}
+@media (max-aspect-ratio:1/1){
+ .plaque.books{width:94%;max-width:33em;padding:1.6em 1.17em}
+ .bookshelf{grid-template-columns:1fr;gap:.82em;margin:.48em auto 1.13em}
+ .bookCover{display:grid;grid-template-columns:40% 60%;padding:.43em;text-align:left}
+ .bookPicture{grid-row:1/5;height:100%;border:none}
+ .bookPicture .land{object-fit:cover;height:100%;position:absolute}
+ .bookCover.sel{transform:none}
+ .bookCover small,.bookCover strong,.bookCover span,.bookCover footer{margin:0 0 0 .86em;letter-spacing:0}
+ .bookCover small{margin-top:.44em}
+ .bookCover strong{font-size:1.15em;letter-spacing:.12em;margin:.2em 0 .2em .59em}
+ .bookCover span{font-size:.8em;line-height:1.45;padding:0 0 .52em}
+ .bookCover footer{font-size:.79em;padding:.54em 0 .35em}
+ .books .desc{font-size:.83em}
+ .threadMeter{font-size:min(2.77vw,1.48dvh);right:auto;left:2.2%;bottom:1.5%;padding:0 .57em;background:#0c1222dc;border-radius:1.2em}
+}

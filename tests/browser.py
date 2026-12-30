@@ -29,7 +29,7 @@ with sync_playwright() as pw:
  key('m');assert go('opt.mute')
  key('m');assert not go('opt.mute')
  key('Escape','home')
- click('回响图鉴','codex');click('异兽　0 / 22');key('Escape','home')
+ click('回响图鉴','codex');click('异兽　0 / 34');key('Escape','home')
  click('开始游戏','story');t.wait_for_timeout(350);click('玩法说明','guide');key('Escape','story');t.wait_for_timeout(300)
  print('audio',go('tracks.map(a=>[a.readyState,a.currentTime,a.paused,a.volume])'))
  assert go('tracks[0].currentTime>0')
@@ -67,8 +67,8 @@ with sync_playwright() as pw:
  key('Escape','pause')
  test=(root/'tests/run.js').read_text('utf-8')
  for i in range(3):
-  r=t.evaluate(test,dict(strategy="steer",seed=412,ending=i))
-  assert r['finished'] and r['mode']=='results' and r['ending']==7+i,r
+  r=t.evaluate(test,dict(strategy="steer",seed=412,ending=i,carry=True,trials=True))
+  assert r['finished'] and r['mode']=='results' and r['ending']==33+i,r
   print('Ending',i+1,r['k'],'kills',r['loops'],'loops',r['seconds'],'seconds')
  r=t.evaluate(test,dict(strategy='idle',seed=412))
  assert not r['finished'] and r['mode']=='results',r

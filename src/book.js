@@ -67,10 +67,10 @@ const lore=[
  '“我原来是她缝在围巾上的一只蝴蝶。”金色的小蛾落在红线上，“她连针脚都快忘了。”',
  '你想起每一个冬天，阿遥总把围巾分你一半。现在，线只够补好一边。'],
  choices:[['缝住钟舌','回声贝','echo','钟声戛然而止。寂静中传来了许多人的脚步声，像久违的赶集日。'],['补好围巾','双生月','twins','线在你尾巴上打了个小结。隔着很远很远，有人轻轻拉了另一端。']]},
- {name:'请再绕我一圈',tag:'终章',who:'阿遥',icon:'queen',lines:[
+ {name:'请再绕我一圈',tag:'第三章 · 月落',who:'阿遥',icon:'queen',lines:[
  '最后一片面具落地。阿遥跪在碎片中间，试着喊你的名字。喊了三次，都是一口白雾。',
  '你绕着她，慢慢游了一圈。尾巴碰到鼻尖的时候，她笑了。“我那只会咬鞋的手镯，怎么长这么大了？”',
- '井底涌出银白的潮水。她把月亮放在你舌尖。“小满，这一次，由你来选明天。”']},
+ '阿遥捧起月亮。里面睡着整座城，井壁上映出几种不同的明天。她刚要松手，澜折的纸船就从月光里钻了出来。']},
  {name:'万家灯火',tag:'结局 · 壹',who:'小满',icon:'heart',lines:[
  '你将月亮送上天空。女孩的手指渐渐透明，在最后一刻，替你把围巾拉紧了些。',
  '清晨，人们涌上街头，把彼此的名字喊得震天响。没有一个人记得阿遥，只有一条小蛇把这个名字写在雾蒙蒙的窗上。',
@@ -91,7 +91,7 @@ const sets={
  '影':['余烬','冲刺结束后炸开周围的弹幕。','#ff9974'],
  '心':['长明','每室第一次失血会清弹并激发月光。','#ffe088']
 };
-const initial={pending:null,voyage:null,gauntlet:null,records:{},bells:0,deaths:0,clears:0,history:[],foes:[],relics:[],best:0,total:0,awakened:[],record:0};
+const initial={pending:null,voyage:null,dawn:null,activeSlot:'pending',unlocked:0,gauntlet:null,records:{},bells:0,deaths:0,clears:0,history:[],foes:[],relics:[],best:0,total:0,awakened:[],record:0};
 const opt={mute:false,volume:6,shake:true,numbers:true,assist:false};
 const profile={...initial};
 try{

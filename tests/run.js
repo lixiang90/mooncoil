@@ -1,6 +1,6 @@
 // Exercise real update ticks up to the results screen. Only rendering and
 // menu delays are skipped. Movement and damage are not modified.
-({seed, strategy, assist=false, elite=false,gear=0,ending=2,voyage=false,carry=false,skill=0,trials=false,visitors=false,nightMode=false,bells=false})=>{
+({seed, strategy, assist=false, elite=false,gear=0,ending=2,voyage=false,dawn=false,carry=false,skill=0,trials=false,visitors=false,nightMode=false,bells=false})=>{
   opt.mute=true;
   profile.pending=null;
   run=runData();run.assist=assist;run.seed=seed;
@@ -11,9 +11,9 @@
   run.night=nightMode;
   if(bells){
     bellsMenu();run.seed=seed;run.assist=assist;run.night=nightMode;actions[0]()
-  }else if(voyage)voyageStart(true);else startBattle();
+  }else if(voyage||dawn){profile.unlocked=dawn?2:1;startAt(dawn?2:1)}else startBattle();
   let step=0;
-  while(mode!=='results' && mode!=='bellResult' && step++<230){
+  while(mode!=='results' && mode!=='bellResult' && step++<420){
     hist.push(mode)
     if(mode==='play'){
       let wave=0,room=run.chapter*5+run.room;
@@ -29,7 +29,8 @@
             if(f.type!=='gold'&&d<dist){dist=d;target=f}
           }
           if(!target)target={x:320+cos(B.t)*132,y:188+sin(B.t)*105}
-          if(voyage||carry||bells){
+          if(voyage||dawn||carry||bells){
+            if(isDawn()&&!B.trial)for(const f of B.spools)if(distance(p,f)<dist+75){dist=distance(p,f);target=f}
             if(B.energy>=100&&B.enemies.some(e=>!e.spawn||e.spawn<0))castArt();
             const q=B.trial;
             if(q?.id==='seal'){
@@ -63,10 +64,9 @@
     if(mode==='event'&&longRoad())choice=run.chapter%2;
     if(mode==='shop')choice=selected;
     if(mode==='arts')choice=skill;
-    if(mode==='terminus')choice=Math.min(ending,items.length-1);
-    if(mode==='fate')choice=carry?items.length-1:Math.min(ending,items.length-1);
+    if(mode==='sunrise')choice=Math.min(ending,items.length-1);
     actions[items[choice].dataset.id]();
   }
   drawRoom=initialRender;
-  return {marks:run.marks,visits:run.shrine,course:run.course,casts:run.casts,mode,step,strategy,seed,elite,assist,events:run.calls,len:run.len,k:run.kills,items:run.items,finished:run.hp>0,last:run.chapter*5+run.room,ending:pageID,loops:run.loops,seconds:Math.round(run.time),arr,hist}
+  return {weaves:run.weaves,homeward:run.homeward,marks:run.marks,visits:run.shrine,course:run.course,casts:run.casts,mode,step,strategy,seed,elite,assist,events:run.calls,len:run.len,k:run.kills,items:run.items,finished:run.hp>0,last:run.chapter*5+run.room,ending:pageID,loops:run.loops,seconds:Math.round(run.time),arr,hist}
 }

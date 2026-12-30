@@ -6,7 +6,7 @@ let hudStamp='',accumulator=0;
 const mmss=t=>[floor(t/60),floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
 function stats(){
   const p=B.p,q=B.trial;
-  const code=[q?.n,Math.ceil(q?.t),B.stop>0,run.max,run.hp,run.gold,run.len,run.chapter,run.room,p.armor,B.phase,B.unstarted,run.food,B.combo,B.finish>0,run.reborn].join('-');
+  const code=[q?.n,Math.ceil(q?.t),run.thread,run.weaves,B.boss?.silk>0,B.stop>0,run.max,run.hp,run.gold,run.len,run.chapter,run.room,p.armor,B.phase,B.unstarted,run.food,B.combo,B.finish>0,run.reborn].join('-');
   if(code!==hudStamp){
     hudStamp=code;
     let hp=Array.from({length:run.max},(_,j)=>icon(j<run.hp?'hp':'empty')).join('');
@@ -15,19 +15,20 @@ function stats(){
       '<div class="level rowc"><b>'+chapterMark[run.chapter]+'</b>'+chapters[run.chapter].name+'<div class="steps row">'+steps+'</div></div>'+
       '<div class="charges row"><span class="wave">'+(q?'试炼 '+q.n+' / '+q.count+' · '+max(0,Math.ceil(q.t))+'s':run.bells?'连战 '+(run.chapter+1)+' / 7':isBoss()?'首领战':(isElite()?'精英 ':'波次 ')+B.phase+' / '+B.waves)+'</span>'+
       '<div class="dashMeter row">'+ico('dash')+'<div><span id="dashText">冲刺</span><i id="dashBar"></i></div></div></div></div>'+
-      (B.boss?'<div class="bossbar rowc"><strong>'+bestiary[B.boss.id].name+'</strong><div><i id="bossHp"></i></div></div>':'')+
+      (B.boss?'<div class="bossbar rowc"><strong>'+(B.boss.silk>0?'触碰线轴破茧':bestiary[B.boss.id].name)+'</strong><div><i id="bossHp"></i></div></div>':'')+
       (B.finish>0&&!B.fallen?'<div class="cleared">✧　'+(q?q.won?'试 炼 成 功':'时 间 到':'净 化 完 成')+'　✧</div>':
       q?'<div class="objective rowc">'+q.goal+'　·　'+q.n+' / '+q.count+'</div>':
-      B.unstarted?'<div class="prompt rowc"><b>✦</b> <span class="keyboard"><kbd>W A S D</kbd> 或方向键游动　 ·　 <kbd>空格</kbd> 冲刺　 ·　 </span><span class="mobileonly">拖动屏幕游动　 ·　 </span>'+(longRoad()?chapters[run.chapter].danger:'吃月屑长大，穿过蛇身合围')+' <b>✦</b></div>':
+      B.unstarted?'<div class="prompt rowc"><b>✦</b> <span class="keyboard"><kbd>W A S D</kbd> 或方向键游动　 ·　 <kbd>空格</kbd> 冲刺　 ·　 </span><span class="mobileonly">拖动屏幕游动　 ·　 </span>'+(run.chapter===7&&run.room===1?'用蛇身触碰金线轴。集齐 '+threadGoal()+' 枚织光，沿途清弹伤敌。':longRoad()?chapters[run.chapter].danger:'吃月屑长大，穿过蛇身合围')+' <b>✦</b></div>':
       (B.boss?'':'<div class="playtips rowc">自动攻击　 ·　 '+(run.loops?'衔月 '+run.loops+' 次':'绕圈穿过蛇身发动衔月')+'　 ·　 再吃 '+(healEvery()-run.food%healEvery())+' 颗月屑回血</div>'))+
       '<i class="lightbar" id="lightBar"></i>'+
+      (isDawn()?'<div class="threadMeter rowc">'+icon('spindle')+'织光 '+run.thread+' / '+threadGoal()+'</div>':'')+
       (B.combo>=3?'<div class="combo"><b>× '+B.combo+'</b> 连击</div>':'')
   }
   $('#dashBar').style.transform='scaleX('+(1-B.p.cd/dashTime())+')';
   $('#lightBar').style.transform='scaleX('+min(1,p.light/(3.8+level('dial')*2))+')';
-  const cast=$('#cast'),ready=B.energy>=100;
+  const cast=$('#cast'),ready=B.energy>=100&&B.lockout<=0;
   cast.style.setProperty('--fill',floor(B.energy*3.6)+'deg');cast.classList.toggle('charged',ready);
-  const text=B.stop>0?'时停 '+B.stop.toFixed(1):B.mirror>0?'蜕影 '+B.mirror.toFixed(1):ready?'已就绪':floor(B.energy)+'%';
+  const text=B.stop>0?'时停 '+B.stop.toFixed(1):B.mirror>0?'蜕影 '+B.mirror.toFixed(1):ready?'已就绪':B.energy>=100?'冷却 '+B.lockout.toFixed(1):floor(B.energy)+'%';
   if(cast.lastChild.textContent!==text)cast.lastChild.textContent=text;
   const cd=p.cd>0?p.cd.toFixed(1)+' s':'冲刺';
   if($('#dashText').textContent!==cd)$('#dashText').textContent=cd;
@@ -94,7 +95,7 @@ function renderEnemy(e,t){
     stamp(enemySprite(id,frame,e.hit>0),x,y+sin(e.t*(air?6:4))*(air?3:1.32)-(air?2:0),z,upright())
   });
   if(e.root>0)at(x,y,()=>{for(let j=-2;j<=2;j++)diamond(j*5,7,3,6,'#86d591','#284036')},1,1,upright());
-  if(e.exposed>0){glow(x,y,33,'#ff9d47',.4);star(x+13,y-16,7,honey)}
+  if(e.exposed>0||e.weak>0){glow(x,y,33,'#ff9d47',.4);star(x+13,y-16,7,honey)}
   if(!e.boss&&e.hp<e.max){
     rect(x-10,y-r-7,20,3,'#110c24');rect(x-9,y-r-6,max(1,e.hp/e.max*18),1.55,e.elite?honey:'#ff5474')
   }
@@ -136,6 +137,7 @@ function drawRoom(){
     });
     g.save();g.beginPath();g.rect(22,62,596,271);g.clip();
     renderVoyageFloor();
+    if(isDawn())drawLoom();
     for(const a of B.trails){
       glow(a.x,a.y,17,'#ff7931',min(.42,a.t));flame(a.x,a.y+3,t,.84)
     }
@@ -169,7 +171,9 @@ function drawRoom(){
       oval(z.x,z.y,R,R,tint(z.c,.18*(1-k)),tint(z.c,1-k),.6+2.2*(1-k))
     }
     for(const e of B.enemies)renderEnemy(e,elapsed);
+    if(B.boss?.silk>0)drawCocoon(B.boss);
     renderSnake();renderSpells();
+    if(isDawn()&&B.weaveTime>0)goldTrail();
     for(const b of B.shots){
       const c=b.color||(b.burst?'#ffc363':aqua);
       line(b.x,b.y,b.x-cos(b.a)*15,b.y-sin(b.a)*15,tint(c,.45),2.5);

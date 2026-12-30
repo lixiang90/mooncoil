@@ -255,6 +255,7 @@ function renderVoyageFloor(){
     at(x,y+sin(t*4)*2,()=>{
       if(seal)blossom(0,0,1.94,t*.6,'#ffa9cc');
       if(q.id==='beacon')nightLight(0,0,1.23,t);
+      if(q.id==='silkroad')stamp(iconArt('spindle'),0,0,1.04);
       if(q.id==='break'){shard(0,0,12,'#ff8b41');star(-5,-7,5,ivory)}
       poly([-5,-29,5,-29,0,-23],honey,ink,1)
     },1,1,upright())

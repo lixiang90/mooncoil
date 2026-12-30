@@ -2,6 +2,10 @@
 // Small independent room objects keep art effects, trials, and delayed attacks
 // on the same fixed clock as the snake. Only the run survives a checkpoint.
 function foeScale(boss){
+  if(isDawn()){
+    const k=age(),carry=run.dawn?1:run.voyage?1.25:1.62;
+    return carry*(boss?[3.54,4.48,5.65,7.46][k]:2.76+.8*k+.1*(run.room-1))
+  }
   if(run.bells&&boss)return [2.65,2.15,1.95,2.62,2.53,2.47,2.63][run.chapter];
   if(!longRoad())return boss?[1.65,2.36,2.93][run.chapter]:1+.67*run.chapter+.11*(run.room-1);
   const k=age(),carry=run.voyage?1:1.42-.06*k;
@@ -17,6 +21,7 @@ function initLumen(){
     B.trial={...opt,t:opt.time,n:0,index:0,spawn:6,delay:0,won:false};
     placeLight()
   }
+  if(isDawn())initDay()
 }
 function chargeArt(n){
   const ready=B.energy>=100;
@@ -55,9 +60,11 @@ function castArt(){
     const target=bestTarget(p);
     if(target)for(let i=0;i<n+10;i++)arrow(p,target,17,art.tone,(i%9-4)*.26);
   }
-  if(id==='stasis'){B.stop=4;ring(p.x,p.y,550,art.tone,1)}
+  if(id==='stasis'){B.stop=4;B.lockout=7;ring(p.x,p.y,550,art.tone,1)}
   if(id==='meteor')summonStars(7);
   if(id==='twin')B.mirror=10;
+  if(level('inkstone'))p.cd=0;
+  if(level('sunray'))for(const e of B.enemies)if(e.spawn<=0)e.weak=2;
   if(B.sets.includes('星'))summonStars(5);
   if(level('mirror'))for(const e of B.enemies)if(e.hp>0){
     bolt(p,e,'#ebbcff');wound(e,50*level('mirror'),'#ebbcff')
@@ -68,6 +75,7 @@ function meteor(pos,dmg,delay,r=42){
 }
 function onFangHit(b,e){
   B.hits++;
+  if(level('rouge')&&B.hits%3===0)explode(e,49,28*level('rouge'),'#ff7970');
   if(e.hp<=e.max/2)b.dmg*=1+.35*level('razor');
   if(level('tuning')){
     const to=bestTarget(e,false,e,112);
@@ -88,6 +96,11 @@ function onMoonEaten(){
 }
 function onClosedLoop(o,points,r){
   chargeArt(21+10*level('ringlet'));
+  if(level('knot')&&run.loops%2===0)addSpool(o.x,o.y);
+  if(level('gong')){
+    const e=bestTarget(o,true);
+    if(e)meteor(e,95*level('gong'),.18,57)
+  }
   if(B.trial?.id==='seal'&&B.trial.delay<=0&&distance(o,B.trial)<r+8)completeLight();
   if(level('hook'))for(const e of B.enemies)if(distance(e,o)<r+78){
     if(!e.boss){e.x=lerp(e.x,o.x,.58);e.y=lerp(e.y,o.y,.58)}
@@ -138,6 +151,7 @@ function tickLumen(dt){
       voyageTrap(encoreBiome(run.chapter))
     }
   }
+  if(isDawn())tickDay(dt);
   tickObstacles(dt);
 }
 function placeLight(){
@@ -158,6 +172,7 @@ function completeLight(){
 function tickTrial(dt){
   const t=B.trial;
   t.t-=dt;t.spawn-=dt;t.delay-=dt;
+  if(t.id==='silkroad'&&t.delay<=0&&touchesSilk(t)){weave(t);completeLight()}
   if(t.id==='beacon'&&t.delay<=0&&distance(t,B.p)<21)completeLight();
   if(t.id==='break'&&t.delay<=0&&B.p.dash>0&&distance(t,B.p)<29)completeLight();
   if(t.id==='harvest'&&B.items.filter(a=>a.type==='moon').length<7&&B.t%1.1<dt)putFood();
@@ -181,7 +196,7 @@ const naturalMoves={
 function voyagePlan(e,a){
   if(e.boss&&!e.rage&&e.hp<e.max*.5){
     e.rage=true;ring(e.x,e.y,128,'#e489ff');kick(3);
-    say(e,['逆流','盛放','白热','月蚀'][age()],'#ff9c80',true)
+    say(e,(isDawn()?['暴雨','返场','封冬','破晓']:['逆流','盛放','白热','月蚀'])[age()],'#ff9c80',true)
   }
   const moves=naturalMoves[e.id],move=moves[e.phase++%moves.length];
   e.bounced=false;
@@ -195,6 +210,7 @@ function curved(e,a,v,spin){
 function releaseVoyage(e,p){
   const {x,y,a,act,rage}=e;
   e.cd=e.boss?(rage?.98:1.42):1.92+B.r()*1.33;
+  if(dayMoves[e.id])return dayCast(e,p);
   switch(act){
     case 'bubble':
       for(let i=0;i<(e.boss?18:6);i++)curved(e,a+i*TAU/(e.boss?18:6),87,i%2?.35:-.35);

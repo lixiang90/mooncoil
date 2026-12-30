@@ -2,7 +2,7 @@
 // Standalone HTMLAudio tracks work on file:// as well as on an HTTP origin.
 // The short in-game effects are synthesized from physical events and UI input.
 let ctx=null,bus,noiseBuffer,opened=false;
-const tracks=['still','eclipse','voyage'].map(name=>{
+const tracks=['still','eclipse','voyage','dawn'].map(name=>{
  const a=new Audio('audio/'+name+'.mp3');a.loop=true;a.volume=0;a.preload='none';return a
 });
 function unlock(){
@@ -23,7 +23,7 @@ function mix(dt){
   const v=opt.mute||document.hidden?0:opt.volume*.1;
   if(bus)bus.gain.value=v*.72;
   const combat=mode==='play'||mode==='pause';
-  const current=combat?(longRoad()&&!isBoss()?2:1):0;
+  const current=combat?(isBoss()?1:isDawn()?3:longRoad()?2:1):0;
   tracks.forEach((a,i)=>{
     const target=i!==current?0:v*(combat?(mode==='pause'?.095:.37):.56);
     a.volume=lerp(a.volume,target,min(1,dt*3.5));
@@ -53,6 +53,7 @@ function fx(name){
   lastFX[name]=ctx.currentTime;
   const sin=(a,b,v,d,wait)=>blip('sine',a,b,v,d,wait),air=(a,b,v,d)=>blip('noise',a,b,v,d);
   switch(name){
+    case 'loom':air(640,4200,.38,.59);sin(910,1820,.18,.37);sin(1850,1780,.105,1.05,.16);break;
     case 'wave':air(910,4800,.46,.52);air(3300,165,.32,.87);sin(193,720,.14,.43);break;
     case 'stasis':sin(1880,1610,.18,.86);sin(1840,1619,.14,1.36);air(6100,390,.32,.34);break;
     case 'meteor':air(5110,200,.48,.43);sin(512,46,.33,.44);break;

@@ -18,7 +18,7 @@ with sync_playwright() as pw:
       if(r.x<-.5||r.y<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||(overflow>2&&label!=='title'))failures.push([label,el.className,Math.round(r.x),Math.round(r.y),Math.round(r.right),Math.round(r.bottom),overflow])
     }
   };
-  title();check('title');codex(0);check('book');settings(title);check('settings');guide(title);check('guide');
+  title();check('title');volumeSelect();check('volumes');codex(0);check('book');settings(title);check('settings');guide(title);check('guide');
   for(let i=0;i<lore.length;i++){story(i);check('story'+i)}
   run=runData();profile.clears=1;selectKeepsake();check('keep');run.seed=457;run.room=5;run.chapter=2;startBattle();
   for(let id of Object.keys(relics))run.items[id]=1;
@@ -26,13 +26,19 @@ with sync_playwright() as pw:
   results(false);check('results');
   run.items={};
   for(let i=0;i<18;i++){gift(i);check('gift'+i)}
-  shop();check('shop');fate();check('fate');
+  shop();check('shop');dawnChoice();check('sunrise');
   run.chapter=6;run.room=2;run.route='trial';startBattle();
   run.course=[0,1,0,1];run.marks=2;
-  for(let [id,fn] of Object.entries({map:routeMap,arts:chooseArt,artgifts:showGifts,visitor:visit,end:terminus,trial:()=>routes(2),event:()=>routes(4),codex:()=>codex(1,20)})){
+  for(let [id,fn] of Object.entries({map:()=>depart(1),city:()=>depart(2),arts:chooseArt,artgifts:showGifts,visitor:visit,end:dawnChoice,trial:()=>routes(2),event:()=>routes(4),codex:()=>codex(1,20)})){
     fn();check(id)
   }
   for(let id of eventStories){eventChoice(id);check('decision'+id)}
+  run.chapter=10;run.room=5;run.route='boss';run.homeward=[0,1,0,1];run.weaves=12;run.loops=25;
+  for(let id of Object.keys(relics))run.items[id]=1;
+  startBattle();pause();check('fullbag');guide(pause);check('cityguide');
+  bossIntro();check('cityboss');dawnChoice();check('allendings');
+  run.interlude=32;story(32);check('lastpage');
+  profile.dawn={...run,dawn:true};profile.unlocked=2;volumeSelect();check('unlocked');newRun(2,true);check('save');
   bellsMenu();check("bells");bossIntro();check("warning");bellResult(false);check("result");title();check("title");return failures;
   }""")
   print(w,h,len(r),r[:3])

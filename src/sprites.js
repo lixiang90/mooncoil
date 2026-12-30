@@ -71,7 +71,8 @@ function enemySprite(id,f=0,litup=false){
       poly([-3,1,-7,-7,-15,-11+s,-19,-5+s,-16,-5+s,-16,1+s,-12,-2+s,-10,3+s,-7,1,-5,6],c,dark,1.5);
       pixLine(-15,-9+s,-8,-4,'#ba7397');pixLine(-15,-9+s,-14,-6+s,'#df8094')
     };
-    if(naturalMoves[id])drawVisitor(id,f,eye,pair);
+    if(dayMoves[id])drawCitizen(id,f,eye,pair);
+    else if(naturalMoves[id])drawVisitor(id,f,eye,pair);
     else if(id==='shade'){
       poly([-10,10,-8,-3,-6,-8,0,-11,7,-7,9,-1,8,5,11,9,4,8,1,11,-3,8],'#423457',dark,2);
       disc(0,-3,7,'#735780');disc(-1,-4,6,'#b17c9c',4);
@@ -170,6 +171,7 @@ function enemySprite(id,f=0,litup=false){
   })
 }
 function iconArt(id){
+  if(relics[id]?.day)return sprite('art-'+id,40,()=>dawnItem(id));
   if(arts[id]||additions.some(a=>a[0]===id))return sprite('art-'+id,40,()=>voyageIcon(id));
   if(bestiary[id])return enemySprite(id);
   if(id==='gold')return coinArt();

@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     def checkpoint():
         return go('[profile.pending,profile.voyage,profile.gauntlet]')
     wait('home')
-    assert go('[chapters.length,Object.keys(relics).length,Object.keys(bestiary).length,lore.length,endingIds.length]')==[7,35,22,24,7]
+    assert go('[chapters.length,Object.keys(relics).length,Object.keys(bestiary).length,lore.length,endingIds.length]')==[11,47,34,37,4]
     go("""()=>{
       const fields=runData();
       for(let k of Object.keys(legacyFields({})))delete fields[k];
@@ -41,10 +41,11 @@ with sync_playwright() as pw:
     assert go('run.skill==="wave"&&run.chapter===1&&!run.voyage&&run.items.heart===1')
     quit_save()
     old=checkpoint()[0]
-    click('星海远航','map')
+    click('篇章选择','volumes')
+    click('星海远航','depart')
     click('玩法说明','guide')
     page.keyboard.press('Escape')
-    wait('map')
+    wait('depart')
     click('登上纸船','story')
     page.wait_for_timeout(300)
     click('选择星术','arts')
@@ -69,7 +70,7 @@ with sync_playwright() as pw:
     assert checkpoint()[:2]==[a,b] and checkpoint()[2]['bells']
     page.reload()
     wait('home')
-    click('继续远航','save')
+    click('继续旅途','save')
     click('回到房间','play')
     assert go('run')==b
     page.keyboard.press('Escape')
@@ -86,7 +87,9 @@ with sync_playwright() as pw:
     go('title()')
     click('回响图鉴','codex')
     page.get_by_role('button',name='下一页').click()
-    assert go("document.querySelectorAll('.entry').length")==15
+    assert go("document.querySelectorAll('.entry').length")==20
+    page.get_by_role('button',name='下一页').click()
+    assert go("document.querySelectorAll('.entry').length")==7
     page.keyboard.press('e')
     assert go("document.querySelectorAll('.entry').length")==20
     go('codex(2,7)')
@@ -102,7 +105,7 @@ with sync_playwright() as pw:
       opt.mute=true;
       for(let id of Object.keys(relics))icon(id);
       for(let i=10;i<lore.length;i++)homeArt(2.9,i);
-      for(let j=3;j<=6;j++){
+      for(let j=3;j<=10;j++){
         run=runData();run.chapter=j;run.room=5;run.voyage=true;run.route='boss';
         startBattle();B.unstarted=false;B.p.guard=80;
         for(const id of chapters[j].enemies)spawnEnemy(id);
@@ -110,7 +113,7 @@ with sync_playwright() as pw:
           const e=B.boss;
           if(i===450)e.hp=e.max*.46;
           if(i%70===0)drawRoom();
-          if(i%230===0)voyageTrap(j);
+          if(i%230===0)j>=7?dayTrap(j):voyageTrap(j);
           if(i%480===0){run.skill=Object.keys(arts)[i/480%4];B.energy=100;castArt()}
           B.p.shot=60;B.mirrorCd=3;B.shots=[];B.impact=[];B.stars=0;
           update(1/120)
@@ -135,19 +138,19 @@ with sync_playwright() as pw:
       return true
     }""")
     assert result
-    print("Four enraged bosses, traps, night timeout and relic synergies passed")
+    print("Eight enraged bosses, traps, night timeout and relic synergies passed")
     for i in range(4):
         r=page.evaluate(simulation,dict(seed=412,strategy='steer',voyage=True,skill=i,ending=i,trials=i>=2,visitors=i==3))
-        assert r['last']==35 and r['finished'] and r['mode']=='results' and r['ending']==19+i,r
+        assert r['last']==55 and r['finished'] and r['mode']=='results' and r['ending']==33+i,r
         assert r['course']==[1,0,1,0] and r['casts']>0
-        if i>=2: assert r['marks']==4
-        if i==3: assert r['visits']==4
+        if i>=2: assert r['marks']==8
+        if i==3: assert r['visits']==8
         assert go('!profile.voyage')
-        print('Book II ending',i+4,'casts',r['casts'],'marks',r['marks'],'visits',r['visits'])
+        print('Book II start, ending',i+1,'casts',r['casts'],'marks',r['marks'],'visits',r['visits'])
     r=page.evaluate(simulation,dict(seed=43,strategy='steer',carry=True,skill=0,ending=3,trials=True))
-    assert r['finished'] and r['ending']==22 and r['last']==35 and len(r['events'])==3,r
+    assert r['finished'] and r['ending']==36 and r['last']==55 and len(r['events'])==3,r
     assert go('!profile.pending')
-    print('Seven chapters with carryover passed')
+    print('Eleven chapters with carryover passed')
     r=page.evaluate(simulation,dict(seed=412,strategy='steer',bells=True,skill=2))
     assert r['finished'] and r['mode']=='bellResult' and r['ending']==23 and len(r['arr'])==7,r
     assert go('profile.bells===1&&profile.records["普通"]>0&&!profile.gauntlet&&profile.history.includes(23)')

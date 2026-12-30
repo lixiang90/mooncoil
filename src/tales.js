@@ -147,6 +147,7 @@ function yao(end){
   function warmWhite(){return '#fffce6'}
 }
 function vignette(id,t){
+  if(id>=24)return dawnScene(id,t);
   if(id>=10)return skyTale(id,t);
   const sway=sin(t*1.5),u=sin(t*1.8);
   function fixed(label,fn){

@@ -74,9 +74,10 @@ function show(name,html,back=null,cols=1,sel=0){
 }
 function title(){
   run=null;B=null;
+  const last=recentVolume();
   show('home',()=>'<div class="title"><div class="logo"><h1 aria-label="衔月之蛇"><img alt="" src="'+logo+'"><span>MOONCOIL</span></h1></div><nav class="menu">'+
-  button(profile.pending?'继续旅途':'开始游戏',profile.pending?'resume':'sword',newRun)+button(profile.voyage?'继续远航':'星海远航','voyage',newVoyage,'sea')+button('回响图鉴','book',()=>codex())+button('游戏设置','gear',()=>settings(title))+
-  '</nav>'+(profile.clears?button(profile.gauntlet?'继续连战':'七钟连战','sword',bellsMenu,'bells'):'')+'</div><div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 确认</span><span><kbd>Esc</kbd> 返回</span></div><div class="ver">v 2.0.0</div>')
+  button(last>=0?'继续旅途':'开始游戏',last>=0?'resume':'sword',()=>newRun(max(0,last)))+button('篇章选择','map',()=>volumeSelect(),'sea')+button('回响图鉴','book',()=>codex())+button('游戏设置','gear',()=>settings(title))+
+  '</nav>'+(canChallenge()?button(profile.gauntlet?'继续连战':'七钟连战','sword',bellsMenu,'bells'):'')+'</div><div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 确认</span><span><kbd>Esc</kbd> 返回</span></div><div class="ver">v 3.0.0</div>')
 }
 ui.onpointermove=e=>{
   let k=items.indexOf(e.target.closest('button'));
@@ -131,29 +132,14 @@ function resetUI(){run=null;B=null;stopInput()}
 function ask(title,msg,yes,no,label='确定'){
   modal('ask','promptBox',()=>heading('衔月之蛇',title)+'<p class="desc">'+msg+'</p>'+actionsRow(button('取消','back',no),button(label,'next',yes)),no)
 }
-function newRun(far=false){
-  const slot=far?'voyage':'pending',again=()=>newRun(far);
-  if(profile[slot]){
-    const a=profile[slot];
-    const resume=()=>{run=legacyFields(JSON.parse(JSON.stringify(a)));startBattle()};
-    modal('save','promptBox',()=>heading('未完的旅途',chapters[a.chapter].name)+
-      '<p class="desc">第 '+a.room+' 室　 ·　 '+a.len+' 节　 ·　 '+a.kills+' 击破　 ·　 '+mmss(a.time)+'</p>'+
-      actionsRow(button('回到房间','resume',resume),button('重新开始','retry',()=>ask('放弃这次旅途？','这会清除房间存档，已收集的回响仍会保留。',()=>{profile[slot]=null;save();again()},again,'重新开始'))),title);
-    return
-  }
-  resetUI();run=runData();
-  if(far)return routeMap();
-  if(profile.deaths+profile.clears>0)selectKeepsake();
-  else story(0)
-}
 function selectKeepsake(){
   modal('keepsake','keep',()=>heading('再度醒来','挑选一件信物')+'<p class="desc">从上一场梦里，带一样东西回到井口。</p>'+
     '<div class="cards">'+keepsakes.map(([name,pic,desc,id],i)=>{
-      const open=i===0||i===1&&profile.best>=2||i===2&&profile.best>=6||profile.clears>0;
-      const condition=['','进入第一章第 2 室','抵达溺星书库','达成任意结局'][i];
+      const open=i===0||i===1&&profile.best>=2||i===2&&profile.best>=6||canChallenge();
+      const condition=['','进入第一章第 2 室','抵达溺星书库','通过第三章'][i];
       return card(open?pic:'lock',name,open?desc:condition,open?'初始遗物':'解锁条件',open?'带上':'未解锁',open?()=>{grant(id);startBattle()}:null)
     }).join('')+'</div>'+actionsRow(button('重读序章','book',()=>story(0,true,selectKeepsake)),
-    profile.clears?button(run.night?'长夜模式':'普通模式','sword',()=>{
+    canChallenge()?button(run.night?'长夜模式':'普通模式','sword',()=>{
       run.night=!run.night;
       if(run.night)run.assist=false;
       else run.assist=opt.assist;
@@ -168,21 +154,24 @@ function story(id,reading=false,back=null){
   const after=()=>{
     if(id===0)return startBattle();
     if(id===10)return chooseArt();
-    if(id===18)return terminus();
+    if(id===6)return crossing(10);
+    if(id===18)return crossing(24);
+    if(id===24)return run.dawn?chooseArt():startBattle();
+    if(id===32)return dawnChoice();
     if(id===23)return bellResult(true);
-    if([2,4,12,14,16].includes(id)){
+    if([2,4,12,14,16,26,28,30].includes(id)){
       run.chapter++;run.room=1;run.route='fight';
       run.hp=min(run.max,run.hp+2);startBattle();return
     }
-    if(id===6)return fate();
     if(endingIds.includes(id))return results(true,id)
   };
-  const nextLabel=id===23?'连战结算':nextVerbs[id]||'旅途结算';
-  show('story',()=>panel('storyText',heading(part.tag,part.name)+
+  const returnable=!!run?.interlude||id===10&&run?.voyage||id===24&&run?.dawn;
+  const nextLabel=id===24&&run?.dawn?'选择星术':id===23?'连战结算':nextVerbs[id]||'旅途结算';
+  show('story',()=>panel('storyText',heading(!reading&&(id===6||id===18)?part.tag+'　✦　已解锁第'+(id===6?'二':'三')+'部':part.tag,part.name)+
     '<div class="speaker">'+icon(part.icon)+part.who+'</div><div class="dialog">'+storyLines(id,reading).map(p=>'<p>'+p+'</p>').join('')+'</div>'+
     actionsRow(...(reading?[button('返回','back',back)]:
     part.choices?[button('作出抉择','next',()=>eventChoice(id))]:
-    [button(nextLabel,'next',after),...(id===0?[button('玩法说明','help',()=>guide(()=>story(0)))]:id===10&&run?.voyage?[button('返回','back',title)]:[])])),true),back||(id===0||id===10&&run?.voyage?title:null));
+    [button(nextLabel,'next',after),...(id===0?[button('玩法说明','help',()=>guide(()=>story(0)))]:returnable?[button('返回标题','home',title)]:[])])),true),back||(id===0||returnable?title:null));
   choiceTime=performance.now()+190
 }
 function card(pic,name,desc,badge,foot,fn){
@@ -195,27 +184,17 @@ function eventChoice(id){
     '<div class="cards">'+l.choices.map(([name,item,pic,after],i)=>{
       const ok=canTake(pic);
       return card(pic,name,ok?'<b>'+item+'</b>　'+relics[pic].desc:'遗物已满级，改为获得 22 枚金币。',longRoad()?(i?'为故人':'为众人'):(i?'守护回忆':'回应城邦'),longRoad()?'收下信物':i?'系紧红线':'点亮一盏灯',()=>{
-        (longRoad()?run.course:run.calls).push(i);grant(pic);fx('treasure');
+        choiceBook().push(i);grant(pic);fx('treasure');
         modal('resultLine','promptBox',()=>heading(l.who,name)+medal(pic)+'<p class="desc">'+after+'</p><p class="desc"><b>获得 '+(ok?item:'22 枚金币')+'</b></p>'+
           button('继续前行','next',()=>routes(4)))
       })
     }).join('')+'</div>'+readout(),()=>story(id))
 }
-function fate(){
-  const unlockEnd=run.calls.includes(0)&&run.calls.includes(1)&&run.loops>=3;
-  const last=settleEnd;
-  modal('fate','choice keep',()=>heading('井底 · 第十三响','你想把明天交给谁？')+
-    '<p class="desc topline">'+(run.calls[2]?'红线的另一头，有人正轻轻拉着你。':'寂静中，全城的心跳清晰可闻。')+'</p><div class="cards">'+
-    card('heart','还给这座城','把月亮送回天空，让所有人醒来。','城邦之愿','松开尾巴',()=>last(7))+
-    card('twins','还给阿遥','把月亮藏进心口，守住你们相遇的冬天。','守护之愿','咽下月亮',()=>last(8))+
-    card(unlockEnd?'rebirth':'lock',unlockEnd?'还给彼此':'未竟之环',unlockEnd?'闭合红线，听听他们自己的回答。':'同时回应过城邦与回忆，并在一局里发动至少 3 次衔月。','衔月 '+run.loops+' 次',unlockEnd?'衔住蛇尾':'未解锁',unlockEnd?()=>last(9):null)+
-    card('chart','星海远航','暂缓归还月亮。携带全部遗物，回复 2 心，继续挑战第四至七章。','第二卷 · 续行','登上纸船',()=>voyageStart(false))+'</div>')
-}
 function victory(){
   if(run.bells)return run.chapter===6?finishBells(true):gift();
   const n=run.chapter*5+run.room;
   profile.best=max(profile.best,n);save();
-  if((run.chapter===2||run.chapter===6)&&isBoss()){story(bossStories[run.chapter]);return}
+  if(isBoss()&&[2,6,10].includes(run.chapter))return endChapter();
   gift()
 }
 function previewSet(id){
@@ -254,7 +233,7 @@ function routes(room){
     if(route==='shop')shop();else if(route==='visitor')visit();else startBattle()
   };
   const ch=chapters[run.chapter],trial=trialOf(run.chapter),visitor=wayfarer();
-  const line=second?ch.place:longRoad()?ch.reply[run.course.at(-1)]:['远处传来翅膀扑打风的声音。','有什么东西轻轻啄了一下口袋里的钥匙。','水底的灯火照亮了下一段路。','围巾里的画被体温烘干了。','圣堂里的钟第一次安静了下来。','红线轻轻收紧，催你向前。'][run.chapter*2+run.calls.at(-1)];
+  const line=second?ch.place:longRoad()?ch.reply[choiceBook().at(-1)]:['远处传来翅膀扑打风的声音。','有什么东西轻轻啄了一下口袋里的钥匙。','水底的灯火照亮了下一段路。','围巾里的画被体温烘干了。','圣堂里的钟第一次安静了下来。','红线轻轻收紧，催你向前。'][run.chapter*2+run.calls.at(-1)];
   modal('routes','choice',()=>heading('第 '+(run.chapter+1)+' 章 · 第 '+room+' 室','岔路口')+
     '<p class="desc topline">'+line+'</p><div class="cards">'+
     (second?card(ch.enemies[0],ch.road||'雾中小径',ch.danger||'击退徘徊在钟声里的影子，从 3 件遗物中挑选一件。','战斗','稳步前进',()=>open('fight')):
@@ -284,7 +263,7 @@ function bossIntro(){
   run.room=5;run.route='boss';
   const ch=chapters[run.chapter],q=bestiary[ch.boss];
   modal('warning','promptBox',()=>heading(ch.name+(run.bells?' · 第 '+(run.chapter+1)+' 钟':' · 首领'),q.name)+medal(q.id)+'<p class="desc">'+q.desc+'</p>'+
-    (run.bells?'<p class="desc">半血异象　<b>'+chapters[encoreBiome(run.chapter)].name+'</b><br>'+chapters[encoreBiome(run.chapter)].danger+'</p>':'')+
+    (run.bells?'<p class="desc">半血异象　<b>'+chapters[encoreBiome(run.chapter)].name+'</b><br>'+chapters[encoreBiome(run.chapter)].danger+'</p>':isDawn()?'<p class="desc">首领结茧时伤害减免九成。用蛇身碰到任意<b>金线轴</b>即可破茧，短暂造成双倍伤害。</p>':'')+
     button(longRoad()?'迎战首领':'敲响铜钟','sword',startBattle))
 }
 function defeat(){
@@ -296,9 +275,8 @@ function defeat(){
 function results(win,id){
   const msg=win?outroNotes[id]:
   (run.loops===0?'绕一个小圈穿过自己的身体，衔月可以清除弹幕。':'红围巾还在井口。下一次醒来，记得带上一件信物。');
-  function retry(){const far=run.voyage;resetUI();newRun(far)}
+  function retry(){const start=run.dawn?2:run.voyage?1:0;resetUI();newRun(start)}
   modal('results','results',()=>heading(win?lore[id].tag:chapters[run.chapter].name+' · 第 '+run.room+' 室',win?lore[id].name:'梦醒井畔')+
-  (win&&profile.clears===1?'<p class="desc"><b>标题画面已解锁「七钟连战」</b></p>':'')+
   '<p class="desc">'+msg+'</p>'+readout()+'<div class="statLine">击破 <b>'+run.kills+'</b>　 衔月 <b>'+run.loops+'</b>　 星术 <b>'+run.casts+'</b>　 用时 <b>'+mmss(run.time)+'</b></div>'+
   '<div class="bag">'+Object.keys(run.items).map(id=>icon(id)).join('')+'</div>'+
   actionsRow(button('再度启程','retry',retry),button('返回标题','home',title)),title);
@@ -322,7 +300,7 @@ function pause(){
     '<div class="bag">'+bag.map(id=>'<button title="'+relics[id].name+'" '+action(()=>inspect(id))+'>'+icon(id)+'<small>'+level(id)+'</small></button>').join('')+'</div>'+
     '<p class="bagText">'+(bag.length?'点选遗物查看效果':'通过战斗或前往集市获得遗物')+'</p>'+
     '<div class="setList">'+Object.entries(sets).map(([k,[name,desc,c]])=>'<button title="'+desc+'" '+action(()=>{$('.bagText').textContent=name+' · 同类遗物集满 3 级。'+desc})+' style="color:'+(setLevel(k)>=3?c:'#9baec4')+'">'+k+' '+min(3,setLevel(k))+'/3</button>').join('')+'</div></div></div>'+
-    '<p class="statLine">'+(run.bells?'七钟连战　':'')+(run.assist?'轻松模式　':night()?'长夜模式　':'')+mmss(run.time)+'　 ·　 击破 '+run.kills+'　 ·　 衔月 '+run.loops+(longRoad()&&!run.bells?'　 ·　 星印 '+run.marks:'')+'</p>',enterPlay);
+    '<p class="statLine">'+(run.bells?'七钟连战　':'')+(run.assist?'轻松模式　':night()?'长夜模式　':'')+mmss(run.time)+'　 ·　 击破 '+run.kills+'　 ·　 衔月 '+run.loops+(longRoad()&&!run.bells?'　 ·　 星印 '+run.marks:'')+(isDawn()?'　 ·　 织光 '+run.weaves:'')+'</p>',enterPlay);
   customKey=k=>{if(k==='KeyP'){enterPlay();return true}}
 }
 function settings(back,sel=0){
@@ -367,7 +345,7 @@ function guide(back){
     [run?.skill||'wave','星术 · '+arts[run?.skill||'wave'].name,'吞食、合围和击杀积攒星辉。蓄满后，'+arts[run?.skill||'wave'].desc,'E / 点按星术图标']
   ];
   modal('guide','pages',()=>heading('冒险手册','玩法说明')+'<div class="guide">'+tips.map(([id,t,d,k])=>'<section>'+medal(id)+'<h3>'+t+'</h3><p class="desc">'+d+'</p><small>'+k+'</small></section>').join('')+'</div>'+
-    '<p class="desc">按住鼠标左键可指引方向。同类遗物集满 <b>3 级</b> 可激活额外能力。每场战斗开始时自动存档。</p><br>'+
+    '<p class="desc">'+(run&&isDawn()?'用蛇身触碰金线轴可破茧。集齐 <b>3 枚</b> 织光清弹，激活金缕后只需 2 枚。':'按住鼠标左键可指引方向。同类遗物集满 <b>3 级</b> 可激活额外能力。每场战斗开始时自动存档。')+'</p><br>'+
     button('返回','back',back),back)
 }
 document.addEventListener('pointerdown',()=>unlock(),{once:true});

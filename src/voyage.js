@@ -1,7 +1,7 @@
 'use strict';
 // New journal entries are appended. The indices of the three original endings
 // are part of the on-disk save format and must remain stable.
-const endingIds=[7,8,9,19,20,21,22];
+const echoes=[7,8,9,19,20,21,22];
 const newChapters=[
   {name:'倒悬灯港',boss:'koi',enemies:['jelly','shrimp','bat','eye'],color:'#4af3ee',place:'码头倒挂在天上。水手们朝脚下的星星撒网。',road:'鱼市栈桥',danger:'横渡灯潮，从灯墙的缺口穿过，或迎面冲刺。',reply:['纸船下面，多了一串跟着你的灯。','空船上有了一个乘客，坐在月光最好的位置。']},
   {name:'春眠花冢',boss:'hart',enemies:['bulb','mask','jelly','wisp'],color:'#ff9fb3',place:'每块墓碑上都刻着一个尚未来到的春天。',road:'落英小径',danger:'花苞将向外绽放。穿过金色花心可提前摘花。',reply:['解冻的小溪里，满是黄澄澄的枇杷核。','白花缠在你的尾巴上。有人在梦里数起花瓣。']},
@@ -48,7 +48,7 @@ sets['潮']=['涨潮','吃月屑时清除身边的弹幕，冲刺冷却减少 0.
 sets['星']=['星群','每次施放星术，接连 5 次向强敌降下流星。','#ecabff'];
 const arts={
  wave:{name:'返潮',desc:'驱散全场弹幕，向敌人送回一阵追踪水箭。',tone:'#79f5fb',gift:'tuning',hint:'清弹 · 反击'},
- stasis:{name:'停星',desc:'令敌人、弹幕和机关停滞 4 秒。你的行动不受影响。',tone:'#c6aaff',gift:'chart',hint:'控制 · 时停'},
+ stasis:{name:'停星',desc:'令敌人、弹幕和机关停滞 4 秒。你能自由行动。冷却 7 秒。',tone:'#c6aaff',gift:'chart',hint:'控制 · 时停'},
  meteor:{name:'天火',desc:'接连召唤 7 颗流星，追击生命最高的敌人。',tone:'#ffad66',gift:'comet',hint:'爆发 · 追击'},
  twin:{name:'蜕影',desc:'召来一条金色小蛇，沿你的轨迹游动并独立射击 10 秒。',tone:'#ffe780',gift:'ringlet',hint:'召唤 · 协战'}
 };
@@ -59,19 +59,19 @@ const trials=[
  {id:'break',name:'破开炉心',goal:'用冲刺击穿 4 颗火晶',pic:'comet',count:4,time:30},
  {id:'harvest',name:'群星拾遗',goal:'吞食 9 颗月屑',pic:'quill',count:9,time:25}
 ];
-function trialOf(j){return trials[(j+1)%4]}
+function trialOf(j){return j===7||j===10?homeTrial:trials[(j+1)%4]}
 const wayfarers=[
  ['潮汐信局','老龟背着一扇旧信箱。它肯替你向过去寄一封信，只收一枚记忆作邮资。','好些天后，那些信会绕回河口，带着全城的回音。','tuning','iris'],
  ['琉璃工棚','吹玻璃的姑娘正把海风封进珠子里。她要你想一件舍不得的事，再向管口吹一口气。','玻璃里亮起一间小屋，门口晒着一双咬坏的鞋。','pearl','shell'],
  ['山雀的当铺','山雀只肯拿真金白银买梦。你从鳞片下面翻出一段在树梢飞行的梦。','小鸟拍了拍翅膀，陪你飞过最后一截山路。','mirror','vine'],
  ['倒走的表店','店主拿一只没有指针的表，换你明天的第一声叹息。','口袋里响起嘀嗒声。你还没学会叹气，这笔买卖很划算。','dial','chart']
 ];
-function wayfarer(){return wayfarers[(run.seed%4+run.chapter)%4]}
+function wayfarer(){return isDawn()?neighbors[age()]:wayfarers[(run.seed%4+run.chapter)%4]}
 
 lore.push(
- {name:'第四张船票',tag:'第二卷 · 星海远航',who:'阿遥',icon:'chart',lines:[
- '井底的小白蛇找回了阿遥。她手里托着一轮月亮，里面装着一城人借出去的明天。',
- '正要还月亮时，一艘小船撞上了蛇尾。船里有四张票。头两张写着小满和阿遥，第三张属于引路蛾。第四张已经攥软了。',
+ {name:'第四张船票',tag:'第四章 · 渡船',who:'阿遥',icon:'chart',lines:[
+ '小满在圣堂找回了阿遥。她怀里的月亮装着全城人的明天。正要把它还给天空，井里忽然涨了潮。',
+ '澜用借书证折的船长到了屋子那么大。船上有四张票，写着小满、阿遥、引路蛾。第四张空着，纸边已经攥软了。',
  '“我每晚都来接你们。”船头的孩子摘下帽子，“今晚，能不能顺便送我回家？”']},
  {name:'一万盏空灯',tag:'第四章 · 倒悬灯港',who:'小船夫',icon:'jelly',lines:[
  '灯笼吊在水下，往深处照。孩子挨个念里面的名字，念到最后一盏，声音忽然低了下去。',
@@ -105,10 +105,10 @@ lore.push(
  '阿灯抱着第四张票。“以前我总以为，朔留在井底，是要等我来接它。后来才听懂，它一直在催我上车。”',
  '喇叭里最后一次传来检票声。你把尾尖蘸进墨水，第四张票还能添一行字。'],
  choices:[['写上所有人','镜中星','mirror','你写下了一串很长很长的名字。墨水越过票角，流到整列车的玻璃上。'],['写上阿灯和朔','月环扣','ringlet','两行字挨得很近，倒像是两条并排游动的小蛇。']]},
- {name:'等你长大',tag:'第二卷 · 终章',who:'朔',icon:'umbra',lines:[
+ {name:'等你长大',tag:'第七章 · 归途',who:'朔',icon:'umbra',lines:[
  '黑蛇散去身上的星灰，游过来，用头轻轻撞了一下你的额头。你终于想起，当年是谁教会你把自己盘成手镯。',
  '“我把明天给你时，你才这么长。”朔比了个很短的距离，“我想看看，你到底能长到多长。”',
- '路灯，白花，夕阳，车票。四个地方的时钟同时走到零点。小船夫拉开车门，等你决定这一班车的去处。']},
+ '阿灯把第四张票插进检票钳。咔嚓。车厢里的灯一起亮了，窗外掠过我们本来可能过上的日子。列车开往钟楼。']},
  {name:'沿途停靠',tag:'结局 · 肆',who:'阿灯',icon:'koi',lines:[
  '车头掉转方向，朝着有灯的地方出发。第一站叫糖饼摊，第二站叫下雨忘带伞，第三站干脆叫等一下。',
  '每到一站，阿灯就跳下去，替乘客把行李拎到门口。有时那个门口离车站很远。他回来时，没人催他。',
@@ -131,16 +131,12 @@ lore.push({name:'第八位敲钟人',tag:'番外 · 七钟连战',who:'钟楼管
   '是引路蛾。它用两只前脚抱着一颗纽扣，吃力地撞了一整晚。它也有一个想叫醒的人。',
   '管理员笑了。“行啦，我醒啦。”他提起灯，照亮每条回家的岔路。小飞蛾这才安安心心，在他的帽檐上睡了。'
 ]});
-const outroNotes={
- 7:'名字会消散，歌谣却能活很久。',8:'画册的最后一页，夹着一片雪花。',9:'这一次，所有人都有了明天。',
- 19:'下一站，等一下。',20:'两条围巾，晒在同一条绳上。',21:'今天的信，在窗台上。',22:'这顿饭，谁也没有迟到。'
-};
 const bossStories=[2,4,6,12,14,16,18],eventStories=[1,3,5,11,13,15,17];
-const nextVerbs={0:'踏入庭院',2:'下潜书库',4:'前往圣堂',6:'做出选择',10:'选择星术',12:'寻访花冢',14:'穿过炉门',16:'登上夜车',18:'终点到站'};
+const nextVerbs={0:'踏入庭院',2:'下潜书库',4:'前往圣堂',6:'随船入港',10:'选择星术',12:'寻访花冢',14:'穿过炉门',16:'登上夜车',18:'驶向故乡'};
 const chapterMark=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ'];
-const slotKey=()=>run?.bells?'gauntlet':run?.voyage?'voyage':'pending';
+const slotKey=()=>run?.bells?'gauntlet':run?.dawn?'dawn':run?.voyage?'voyage':'pending';
 const longRoad=()=>run.chapter>=3;
-const age=()=>longRoad()?run.chapter-3:run.chapter;
+const age=()=>isDawn()?run.chapter-7:longRoad()?run.chapter-3:run.chapter;
 function legacyFields(a){
-  return Object.assign({voyage:false,course:[],marks:0,trials:0,shrine:0,skill:'wave',casts:0},a)
+  return Object.assign({voyage:false,dawn:false,course:[],homeward:[],marks:0,trials:0,shrine:0,skill:'wave',casts:0,thread:0,weaves:0},a)
 }

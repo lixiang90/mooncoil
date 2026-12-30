@@ -9,7 +9,7 @@ const read=(name,enc='utf8')=>{
 const web=process.argv.includes('--web');
 const songs={};
 if(web)mkdirSync(new URL('web/audio/',import.meta.url),{recursive:true});
-for(const id of ['still','eclipse','voyage']){
+for(const id of ['still','eclipse','voyage','dawn']){
   const path='audio/'+id+'.mp3';
   if(web)copyFileSync(new URL(path,import.meta.url),new URL('web/'+path,import.meta.url));
   else songs[id]='data:audio/mpeg;base64,'+read(path,'base64');
