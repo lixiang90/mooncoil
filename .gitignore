@@ -1,0 +1,8 @@
+.production/
+.check/
+__pycache__/
+*.zip
+/web/
+/Mooncoil.html
+/web/
+/Mooncoil.html

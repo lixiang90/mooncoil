@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#070b19">
+  <meta name="description" content="衔月之蛇 · Mooncoil，一款用蛇身合围、吞食月屑的 Roguelike 网页游戏。探索七章地牢，在星海尽头寻找回家的路。">
+  <link rel="canonical" href="https://lixiang90.github.io/mooncoil/">
+  <title>衔月之蛇 · Mooncoil</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game" aria-label="衔月之蛇">
+    <canvas id="scene" width="880" height="480" aria-hidden="true"></canvas>
+    <div id="stage">
+      <canvas id="field" width="1280" height="720" hidden aria-label="战斗区域"></canvas>
+      <section id="hud" hidden></section>
+      <div id="ui"></div>
+    </div>
+    <aside id="system"></aside>
+    <div id="notice" role="status"></div>
+    <div id="touch" hidden><div id="stick"><i></i></div><button id="cast" aria-label="施展星术"></button><button id="dash" aria-label="冲刺">冲刺</button></div>
+  </main>
+  <script src="src/pixel.js"></script>
+  <script src="src/moon.js"></script>
+  <script src="src/book.js"></script>
+  <script src="src/voyage.js"></script>
+  <script src="src/sound.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/tales.js"></script>
+  <script src="src/rooms.js"></script>
+  <script src="src/atlas.js"></script>
+  <script src="src/worlds.js"></script>
+  <script src="src/sky.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/lumen.js"></script>
+  <script src="src/battle.js"></script>
+  <script src="src/journey.js"></script>
+  <script src="src/ui.js"></script>
+</body>
+</html>
